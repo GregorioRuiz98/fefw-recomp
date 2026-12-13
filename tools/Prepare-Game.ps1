@@ -61,22 +61,30 @@ try {
     if (Get-Process fefw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $GameDirectory 'fefw.exe') }) { throw 'Close the game before preparing it.' }
     New-Item -ItemType Directory -Path $GameDirectory -Force | Out-Null
     Start-Transcript -LiteralPath $log -Force | Out-Null
-    if (!(Test-Path -LiteralPath (Join-Path $Project 'FireEmblemRecomp.ps1'))) { throw 'The public package project files are missing.' }
-    # Every tool the build needs, and where to get it. Nothing is installed for you and no administrator rights are used.
-    try { . (Join-Path $Project 'tools/Initialize-BuildEnv.ps1') }
-    catch { throw 'Visual Studio Build Tools with "Desktop development with C++" (MSVC x64 and a Windows SDK) are missing. Install them from https://visualstudio.microsoft.com/visual-cpp-build-tools/, then retry preparation.' }
-    $tools = [ordered]@{
-        'git' = 'Git from https://git-scm.com/download/win'
-        'cmake' = 'CMake from https://cmake.org/download/'
-        'ninja' = 'Ninja from https://github.com/ninja-build/ninja/releases'
-        'clang-cl' = 'LLVM (clang-cl) from https://github.com/llvm/llvm-project/releases'
-        'python' = 'Python 3.12 or later from https://www.python.org/downloads/windows/'
+    if ($env:RECOMPLAUNCHER -eq '1') {
+        if (!(Test-Path -LiteralPath (Join-Path $Project 'FireEmblemRecomp.ps1'))) { throw 'The public package project files are missing.' }
+        # Every tool the build needs, and where to get it. Nothing is installed for you and no administrator rights are used.
+        try { . (Join-Path $Project 'tools/Initialize-BuildEnv.ps1') }
+        catch { throw "Visual Studio Build Tools with ""Desktop development with C++"" (MSVC x64 and a Windows SDK) are missing or couldn't be loaded ($($_.Exception.Message)). Install them from https://visualstudio.microsoft.com/visual-cpp-build-tools/, then retry preparation." }
+        $tools = [ordered]@{
+            'git' = 'Git from https://git-scm.com/download/win'
+            'cmake' = 'CMake from https://cmake.org/download/'
+            'ninja' = 'Ninja from https://github.com/ninja-build/ninja/releases'
+            'clang-cl' = 'LLVM (clang-cl) from https://github.com/llvm/llvm-project/releases'
+            'python' = 'Python 3.12 or later from https://www.python.org/downloads/windows/'
+        }
+        foreach ($tool in $tools.Keys) {
+            if (!(Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is missing. Install $($tools[$tool]), then retry preparation." }
+        }
+        & python -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>$null
+        if ($LASTEXITCODE -ne 0) { throw "Python 3.12 or later is missing. Install $($tools['python']), then retry preparation." }
+    } else {
+        foreach ($tool in @('git','cmake','ninja','python')) {
+            if (!(Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is missing. See README.md requirements, then retry preparation." }
+        }
+        if (!(Test-Path -LiteralPath (Join-Path $Project 'FireEmblemRecomp.ps1'))) { throw 'The public package project files are missing.' }
+        . (Join-Path $Project 'tools/Initialize-BuildEnv.ps1')
     }
-    foreach ($tool in $tools.Keys) {
-        if (!(Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is missing. Install $($tools[$tool]), then retry preparation." }
-    }
-    & python -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>$null
-    if ($LASTEXITCODE -ne 0) { throw "Python 3.12 or later is missing. Install $($tools['python']), then retry preparation." }
     if ($CheckOnly) { Stage 'Main development tools are available.'; Stop-Transcript | Out-Null; exit 0 }
     Stage 'Preparing local tools…' 1
     if (!(Test-Path -LiteralPath (Join-Path $Work 'venv/Scripts/python.exe'))) { Action 'Bootstrap' }
