@@ -44,8 +44,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 33477,
-      "sha256": "ad4046b3f841837e56fbfefc9c5ad3ef424d524db03917afd4f12a5ea9ce7a54"
+      "bytes": 35113,
+      "sha256": "677d342f163b2686aeabdca4ad46ca7ab1d3d23194a79ceb0d418745c54548d2"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "project/PUBLIC-README.md",
-      "bytes": 33477,
-      "sha256": "ad4046b3f841837e56fbfefc9c5ad3ef424d524db03917afd4f12a5ea9ce7a54"
+      "bytes": 35113,
+      "sha256": "677d342f163b2686aeabdca4ad46ca7ab1d3d23194a79ceb0d418745c54548d2"
     },
     {
       "path": "project/THIRD_PARTY_NOTICES.md",
@@ -826,6 +826,11 @@
       "path": "project/patches/renderer.patch",
       "bytes": 31776,
       "sha256": "2d53d93263502688e95f4bb3fb21f39539b9a775303ef48246a8c78762d089b4"
+    },
+    {
+      "path": "project/recomplauncher.json",
+      "bytes": 5402,
+      "sha256": "0658d65370e302ea57a7b54efe404d3c4ff5b91d4c5a8aed19242a0be9262c46"
     },
     {
       "path": "project/requirements.txt",
@@ -969,8 +974,8 @@
     },
     {
       "path": "project/src/fefw_setup.cpp",
-      "bytes": 94540,
-      "sha256": "54d7947539d2dd03aeb9084cd5790439f0951440ba35ecc3a3f69dcd977fc554"
+      "bytes": 108927,
+      "sha256": "ca639d90646d6e43404d287e2c8160c8d30dcc980ebd1a129759ab40f36b6f50"
     },
     {
       "path": "project/src/fefw_setup.manifest",
@@ -1219,8 +1224,8 @@
     },
     {
       "path": "project/tests/test_public_package.py",
-      "bytes": 4123,
-      "sha256": "71cae476431ce52ab5b41f2da303b34c45762a8971dcfeea415c6c356d4ee454"
+      "bytes": 4251,
+      "sha256": "47adb0a0fc45795abda5d8cf8ae0c4fde1e6c60d4a013333fad883c8bda39dcc"
     },
     {
       "path": "project/tests/test_public_repo.py",
@@ -1349,8 +1354,8 @@
     },
     {
       "path": "project/tools/Prepare-Game.ps1",
-      "bytes": 6788,
-      "sha256": "6825199305d36a7d32d6774399c808e999b7c20e358ebaada5aa04a2b82f2f37"
+      "bytes": 8329,
+      "sha256": "e8d3acddecc571e96e4b4845e882467a298452a6add1d56018ec142eeb0f5a4e"
     },
     {
       "path": "project/tools/Update-Core.ps1",
@@ -1359,8 +1364,8 @@
     },
     {
       "path": "project/tools/Update-Release.ps1",
-      "bytes": 3251,
-      "sha256": "0f0853bb7bcf426c224e14a3c0b3f1684bc3fa68c29d8295cb060686eee92190"
+      "bytes": 3465,
+      "sha256": "53eafc736e1bff93cea28448c719c9a7f7b73a6430e074ebd8e1ad970b9353e7"
     },
     {
       "path": "project/tools/Write-AppIcon.ps1",
@@ -1459,8 +1464,8 @@
     },
     {
       "path": "project/tools/package_public.py",
-      "bytes": 8699,
-      "sha256": "da8d75ec265b125bae3864132f482a6668ea5e28263a2a0b4b87038ebed8f8a2"
+      "bytes": 8854,
+      "sha256": "c231a67bd3ce98b2c8c84abd43ff9e2faf5f76dd146d37b841e358f257f122f3"
     },
     {
       "path": "project/tools/prepare.py",
@@ -1533,6 +1538,11 @@
       "sha256": "f638e9420641721bc33d82e4e017a9a5fd1eb85e10a4fdb2b081d5acc7bbe858"
     },
     {
+      "path": "recomplauncher.json",
+      "bytes": 5402,
+      "sha256": "0658d65370e302ea57a7b54efe404d3c4ff5b91d4c5a8aed19242a0be9262c46"
+    },
+    {
       "path": "tools/Import-Game.ps1",
       "bytes": 1449,
       "sha256": "aab0141812ad56c79cff36ae3bca6108008b6734fb4d7cdf9e9aa2548f61437a"
@@ -1544,8 +1554,8 @@
     },
     {
       "path": "tools/Prepare-Game.ps1",
-      "bytes": 6788,
-      "sha256": "6825199305d36a7d32d6774399c808e999b7c20e358ebaada5aa04a2b82f2f37"
+      "bytes": 8329,
+      "sha256": "e8d3acddecc571e96e4b4845e882467a298452a6add1d56018ec142eeb0f5a4e"
     }
   ]
 }
