@@ -974,8 +974,8 @@
     },
     {
       "path": "project/src/fefw_setup.cpp",
-      "bytes": 106192,
-      "sha256": "d1de6a287ddda11cbdce91ca08ec8f38b776055370dc9a9c0533c3297e97bdf3"
+      "bytes": 108927,
+      "sha256": "ca639d90646d6e43404d287e2c8160c8d30dcc980ebd1a129759ab40f36b6f50"
     },
     {
       "path": "project/src/fefw_setup.manifest",

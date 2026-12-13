@@ -1210,14 +1210,34 @@ int prepare_cli(fs::path source, const fs::path& update, const fs::path& prod_ke
         auto current = s::load(game_dir);
         if (s::validate_ready(game_dir, current).ok) { progress_line(1, "Already built"); return 0; }
         for (const auto* name : {L"preparation.status", L"preparation.progress"}) { std::error_code ec; fs::remove(game_dir / name, ec); }
-        // The .NET, NuGet and pip caches stay in the work folder.
-        SetEnvironmentVariableW(L"DOTNET_CLI_HOME", (work / L"dotnet-home").c_str());
-        SetEnvironmentVariableW(L"NUGET_PACKAGES", (work / L"nuget").c_str());
-        SetEnvironmentVariableW(L"PIP_CACHE_DIR", (work / L"downloads/pip").c_str());
+        // Downloads and caches stay in the work folder: .NET, NuGet, pip and vcpkg.
+        for (const auto& [name, folder] : std::initializer_list<std::pair<const wchar_t*, const wchar_t*>>{
+                {L"DOTNET_CLI_HOME", L"dotnet-home"}, {L"NUGET_PACKAGES", L"nuget"}, {L"NUGET_HTTP_CACHE_PATH", L"downloads/nuget-http"},
+                {L"NUGET_PLUGINS_CACHE_PATH", L"downloads/nuget-plugins"}, {L"PIP_CACHE_DIR", L"downloads/pip"},
+                {L"VCPKG_DEFAULT_BINARY_CACHE", L"downloads/vcpkg-archives"}, {L"X_VCPKG_REGISTRIES_CACHE", L"downloads/vcpkg-registries"}}) {
+            const auto path = (work / folder).lexically_normal(); fs::create_directories(path);
+            SetEnvironmentVariableW(name, path.c_str());
+        }
+        SetEnvironmentVariableW(L"PIP_USER", L"0");
         SetEnvironmentVariableW(L"DOTNET_CLI_TELEMETRY_OPTOUT", L"1");
         SetEnvironmentVariableW(L"DOTNET_NOLOGO", L"1");
+        SetEnvironmentVariableW(L"DOTNET_SKIP_FIRST_TIME_EXPERIENCE", L"1");
+        // A missing build tool fails now, before a long import, naming the tool and where to get it.
+        progress_line(0, "Checking the build tools");
+        if (run_script(game_dir / L"tools/Prepare-Game.ps1", L" -Source " + s::quote_arg(game_dir.wstring()) + L" -CheckOnly", 0, 0))
+            throw std::runtime_error(first_line(game_dir / L"preparation.status"));
+        for (const auto* name : {L"preparation.status", L"preparation.progress"}) { std::error_code ec; fs::remove(game_dir / name, ec); }
+        // The folder under work/imports that holds an imported copy.
+        auto import_root = [&](const fs::path& path) -> fs::path {
+            const auto rel = path.lexically_normal().lexically_relative(imports.lexically_normal());
+            return !rel.empty() && *rel.begin() != L".." && *rel.begin() != L"." ? imports / *rel.begin() : fs::path{};
+        };
         // Only one build is supported, so a copy imported at an earlier setup is the same game: build again from it.
-        if (!source.empty() && fs::is_regular_file(source) && !current.source.empty() && s::validate_source(current.source, false).ok) source = current.source;
+        fs::path kept = current.source;
+        if (kept.empty() || !s::validate_source(kept, false).ok) kept = s::wide(s::Ini(work / L"import.result.ini").get("import", "source"));
+        if (!kept.empty() && !s::validate_source(kept, false).ok) kept.clear();
+        bool imported = false;
+        if (!source.empty() && fs::is_regular_file(source) && !kept.empty()) source = kept;
         if (!source.empty() && fs::is_regular_file(source)) {
             std::vector<fs::path> files{source};
             if (!update.empty()) files.push_back(update);
@@ -1241,19 +1261,31 @@ int prepare_cli(fs::path source, const fs::path& update, const fs::path& prod_ke
             source = s::wide(s::Ini(work / L"import.result.ini").get("import", "source"));
             if (source.empty()) throw std::runtime_error("The import did not produce a complete game folder.");
             fs::remove(pending_file, ec);
+            imported = true;
         } else if (source.empty()) {
-            source = current.source;   // Built again after an update: from the copy imported at the last setup.
+            source = kept;   // Built again after an update: from the copy imported at the last setup.
         }
         if (source.empty()) throw std::runtime_error("Choose your copy of the game (--source=<file>).");
         if (const auto v = s::validate_source(source, true); !v.ok) {
+            // A refused import is never used: remove it so a second pick doesn't leave it behind.
+            if (imported) { std::error_code ec; if (const auto root = import_root(source); !root.empty()) fs::remove_all(root, ec); }
             // A base game without update 131072 fails on its version: the update is the file to choose.
             const bool version = v.error.find("unsupported version") != std::string::npos;
             std::printf("wrong-input %s %s\n", version ? "update" : "game", v.error.c_str());
             std::fflush(stdout); return 1;
         }
+        {   // This copy is the one the game is built from and reads: earlier imports are no longer used.
+            std::error_code ec; const auto keep = import_root(source);
+            if (fs::is_directory(imports, ec))
+                for (const auto& entry : fs::directory_iterator(imports, ec))
+                    if (entry.is_directory() && entry.path().lexically_normal() != keep.lexically_normal()) fs::remove_all(entry.path(), ec);
+        }
         current.source = source; current.romfs = source / L"romfs";
         const auto available = s::available_languages(source);
         if (std::none_of(available.begin(), available.end(), [&](const auto& l) { return current.language == l.value; })) current.language = available.front().value;
+        // A build that is cut short must never look finished: clear the marks the ready check reads before building.
+        if (fs::exists(game_dir / L"fefw.ini")) { s::Ini ini(game_dir / L"fefw.ini"); ini.set("launcher", "setup_complete", "0"); ini.save(game_dir / L"fefw.ini"); }
+        { std::error_code ec; fs::remove(game_dir / L"fefw.features", ec); }
         if (run_script(game_dir / L"tools/Prepare-Game.ps1", L" -Source " + s::quote_arg(source.wstring()), 0.1, 0.98))
             throw std::runtime_error("Preparation failed: " + first_line(game_dir / L"preparation.status"));
         current.completed = true; s::save(game_dir, current);
