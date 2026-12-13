@@ -1,5 +1,7 @@
 # FE: Fortune’s Weave Recomp — local preparation tools
 
+<a href="https://recomplauncher.com/game/fefw-recomp-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 An experimental static recompilation project for Windows x64, using nxrecomp from [pokopia-recomp](https://github.com/drakolordx7/pokopia-recomp/tree/2c29515b23a6d78d967775fd7e9f24f50402cca7) and the complete runtime and shader tools from [Goldoire/fefw-recomp v0.1.5](https://github.com/Goldoire/fefw-recomp/tree/a538375a80070e8a6bf5476b03b3dd877a13ea9d). These tools translate and compile code and shaders locally from a folder supplied by the user.
 
 **Credits:** [Goldoire](https://github.com/Goldoire/fefw-recomp) provides the current Fire Emblem runtime and graphics/shader implementation; [drakolordx7](https://github.com/drakolordx7/pokopia-recomp) provides the nxrecomp/Pokopia foundation, with additional Pokopia lineage from [featureJosh](https://github.com/featureJosh/pokopia-recomp). [Kompas9](https://github.com/Kompas9/Switch-Game-Patches) provides the referenced 60 FPS patch. [GregorioRuiz98](https://github.com/GregorioRuiz98/fefw-recomp) maintains this integration, its Win32 configurator and public packages. See the detailed credits below.
