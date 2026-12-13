@@ -25,6 +25,16 @@ The game and setup tool use the project's original **Woven Shield** application 
 
 Preview.16 añade el selector de partidas sobre el runtime de preview.15; ese cambio no exige regenerar el juego ni sus shaders ya preparados. Sigue siendo una **preview**: no hay una medición que acredite una mejora de FPS, falta la prueba de estrés en la ciudad principal y la importación completa de contenedores cifrados reales continúa sin validar.
 
+## How to play
+
+1. **Your copy of the game:** title `04007EF01F8AE000` with update 131072. A `.nup` holding both (made with the [NUP tool](https://github.com/a55uka/nup)) needs no keys; NSP, XCI, NSZ and XCZ need your own `prod.keys` (and `title.keys` if they lack their tickets).
+2. **The build tools, installed beforehand.** Setup installs nothing for you and needs no administrator rights; it stops at once and names the missing one:
+   - [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with "Desktop development with C++" (MSVC x64 and a Windows SDK)
+   - [LLVM](https://github.com/llvm/llvm-project/releases) (clang-cl)
+   - [Python 3.12 or later](https://www.python.org/downloads/windows/), [Git](https://git-scm.com/download/win), [CMake](https://cmake.org/download/) and [Ninja](https://github.com/ninja-build/ninja/releases)
+   - A GPU and driver with Vulkan 1.3, and a controller
+3. **Set up once:** with [RecompLauncher](https://recomplauncher.com), pick your file and press Set Up; or use `fefw_setup.exe` below. The first preparation downloads its build dependencies into the `work` folder and takes 30–40 minutes or more.
+
 ## Download and open the setup tool
 
 **[Download FEFW Recomp for Windows x64 — v0.1.0-preview.16](https://github.com/GregorioRuiz98/fefw-recomp/releases/download/v0.1.0-preview.16/FEFW-Recomp-Windows-x64-v0.1.0-preview.16.exe)** · [Release notes and downloads](https://github.com/GregorioRuiz98/fefw-recomp/releases/tag/v0.1.0-preview.16)
