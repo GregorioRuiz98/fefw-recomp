@@ -829,8 +829,8 @@
     },
     {
       "path": "project/recomplauncher.json",
-      "bytes": 5330,
-      "sha256": "a7414ec8dbda2189c1968f38bcaa06d64598861a0468742fb2e201907fdf8116"
+      "bytes": 5402,
+      "sha256": "0658d65370e302ea57a7b54efe404d3c4ff5b91d4c5a8aed19242a0be9262c46"
     },
     {
       "path": "project/requirements.txt",
@@ -1539,8 +1539,8 @@
     },
     {
       "path": "recomplauncher.json",
-      "bytes": 5330,
-      "sha256": "a7414ec8dbda2189c1968f38bcaa06d64598861a0468742fb2e201907fdf8116"
+      "bytes": 5402,
+      "sha256": "0658d65370e302ea57a7b54efe404d3c4ff5b91d4c5a8aed19242a0be9262c46"
     },
     {
       "path": "tools/Import-Game.ps1",

@@ -26,13 +26,13 @@
     },
     {
       "id": "prod",
-      "label": "Your Switch 2's prod.keys",
+      "label": "Your prod.keys",
       "role": "key",
       "formats": [{ "type": "file", "extensions": ["keys"] }]
     },
     {
       "id": "title",
-      "label": "Your Switch 2's title.keys",
+      "label": "Your title.keys",
       "help": "Only needed if your NSPs lack their tickets.",
       "role": "key",
       "optional": true,
@@ -42,8 +42,8 @@
   "prepare": {
     "program": ["fefw_setup.exe"],
     "args": ["--prepare", "--source={input:game}", "--update={input:update}", "--prod-keys={input:prod}", "--title-keys={input:title}"],
-    "label": "Building the game for this PC: 30 to 40 minutes or more the first time",
-    "done": ["{install}/fefw.exe", "{install}/fefw.ini"],
+    "label": "Building the game for this PC: 30 to 40 minutes or more, and it downloads its build dependencies the first time",
+    "done": ["{install}/fefw.exe"],
     "keeps_copy": true
   },
   "start": {
@@ -115,6 +115,7 @@
       "choices": [
         { "label": "Original", "set": { "fefw/render_ratio": "0.000000" } },
         { "label": "50%", "set": { "fefw/render_ratio": "0.500000" } },
+        { "label": "66.67%", "set": { "fefw/render_ratio": "0.666667" } },
         { "label": "75%", "set": { "fefw/render_ratio": "0.750000" } },
         { "label": "100%", "set": { "fefw/render_ratio": "1.000000" } }
       ],
