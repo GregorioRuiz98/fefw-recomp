@@ -1219,8 +1219,8 @@
     },
     {
       "path": "project/tests/test_public_package.py",
-      "bytes": 4123,
-      "sha256": "71cae476431ce52ab5b41f2da303b34c45762a8971dcfeea415c6c356d4ee454"
+      "bytes": 4251,
+      "sha256": "47adb0a0fc45795abda5d8cf8ae0c4fde1e6c60d4a013333fad883c8bda39dcc"
     },
     {
       "path": "project/tests/test_public_repo.py",
@@ -1459,8 +1459,8 @@
     },
     {
       "path": "project/tools/package_public.py",
-      "bytes": 8699,
-      "sha256": "da8d75ec265b125bae3864132f482a6668ea5e28263a2a0b4b87038ebed8f8a2"
+      "bytes": 8854,
+      "sha256": "c231a67bd3ce98b2c8c84abd43ff9e2faf5f76dd146d37b841e358f257f122f3"
     },
     {
       "path": "project/tools/prepare.py",

@@ -12,8 +12,10 @@ ROOT_FILES = {
     'LICENSE', 'DEPENDENCIAS.md', 'CONTROLES-MANDO.md', 'INCIDENCIAS-Y-CONFIGURADOR.md', '.gitignore',
     'FireEmblemRecomp.ps1', 'PUBLIC-README.md', 'LEGAL.md', 'NOTICE.md',
     'THIRD_PARTY_NOTICES.md', 'CONTRIBUTING.md', 'GITHUB-PUBLISH.md', 'UPSTREAM-INTEGRATION.md', 'PC-STABILITY.md',
+    'recomplauncher.json',
 }
-PUBLIC_ROOT_DOCUMENTS = {'LICENSE', 'LEGAL.md', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'CONTRIBUTING.md', 'GITHUB-PUBLISH.md'}
+# recomplauncher.json goes at the top of the ZIP, next to fefw_setup.exe, where RecompLauncher reads it.
+PUBLIC_ROOT_DOCUMENTS = {'LICENSE', 'LEGAL.md', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'CONTRIBUTING.md', 'GITHUB-PUBLISH.md', 'recomplauncher.json'}
 ROOT_DIRS = {'src', 'tools', 'tests', 'licenses', 'patches'}
 SUFFIXES = {'.cpp', '.h', '.in', '.rc', '.manifest', '.py', '.ps1', '.md', '.txt', '.json', '.patch', '.tt', '.comp', '.vert', '.frag', '.glsl', '.spvasm', '.sites', '.cs', '.csproj'}
 IMPORTER_FILES = {'FEFW.Importer.dll', 'FEFW.Importer.deps.json', 'FEFW.Importer.runtimeconfig.json', 'LibHac.dll', 'ZstdSharp.dll', 'native/nxformat.dll'}
