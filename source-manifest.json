@@ -828,6 +828,11 @@
       "sha256": "2d53d93263502688e95f4bb3fb21f39539b9a775303ef48246a8c78762d089b4"
     },
     {
+      "path": "project/recomplauncher.json",
+      "bytes": 5330,
+      "sha256": "a7414ec8dbda2189c1968f38bcaa06d64598861a0468742fb2e201907fdf8116"
+    },
+    {
       "path": "project/requirements.txt",
       "bytes": 150,
       "sha256": "8b41be4fb76ed23ff0e324df587dba58be1bf4a36385d546e52e8e21301550cb"
@@ -1531,6 +1536,11 @@
       "path": "project/tools/validate_shaders.py",
       "bytes": 5490,
       "sha256": "f638e9420641721bc33d82e4e017a9a5fd1eb85e10a4fdb2b081d5acc7bbe858"
+    },
+    {
+      "path": "recomplauncher.json",
+      "bytes": 5330,
+      "sha256": "a7414ec8dbda2189c1968f38bcaa06d64598861a0468742fb2e201907fdf8116"
     },
     {
       "path": "tools/Import-Game.ps1",
