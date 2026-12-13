@@ -1354,8 +1354,8 @@
     },
     {
       "path": "project/tools/Prepare-Game.ps1",
-      "bytes": 6788,
-      "sha256": "6825199305d36a7d32d6774399c808e999b7c20e358ebaada5aa04a2b82f2f37"
+      "bytes": 7730,
+      "sha256": "4c09e0a8e911179c29a238c8bf6218bf7674fdcefd2854691befc0d63be5090c"
     },
     {
       "path": "project/tools/Update-Core.ps1",
@@ -1554,8 +1554,8 @@
     },
     {
       "path": "tools/Prepare-Game.ps1",
-      "bytes": 6788,
-      "sha256": "6825199305d36a7d32d6774399c808e999b7c20e358ebaada5aa04a2b82f2f37"
+      "bytes": 7730,
+      "sha256": "4c09e0a8e911179c29a238c8bf6218bf7674fdcefd2854691befc0d63be5090c"
     }
   ]
 }
