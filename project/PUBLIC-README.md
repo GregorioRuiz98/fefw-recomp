@@ -172,6 +172,8 @@ Updates preserve the local game executable, game files, INIs, saves, shader cach
 
 For older packages without the updater, close the game, extract the entire new ZIP into the same folder and open `fefw_setup.exe`. No commercial game data is included in either update method.
 
+When RecompLauncher starts setup (`RECOMPLAUNCHER=1`), the update check and installer are off: the launcher installs each release itself.
+
 ## Building the setup tool from source
 
 Building the standalone setup tool does not require game files. From the repository root, in PowerShell:

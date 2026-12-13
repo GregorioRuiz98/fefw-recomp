@@ -44,8 +44,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 33477,
-      "sha256": "ad4046b3f841837e56fbfefc9c5ad3ef424d524db03917afd4f12a5ea9ce7a54"
+      "bytes": 33616,
+      "sha256": "5b19c961bceb58b10a53861d2015296889d8b1c7ed38e397055a79ff2d89be54"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "project/PUBLIC-README.md",
-      "bytes": 33477,
-      "sha256": "ad4046b3f841837e56fbfefc9c5ad3ef424d524db03917afd4f12a5ea9ce7a54"
+      "bytes": 33616,
+      "sha256": "5b19c961bceb58b10a53861d2015296889d8b1c7ed38e397055a79ff2d89be54"
     },
     {
       "path": "project/THIRD_PARTY_NOTICES.md",
@@ -969,8 +969,8 @@
     },
     {
       "path": "project/src/fefw_setup.cpp",
-      "bytes": 94540,
-      "sha256": "54d7947539d2dd03aeb9084cd5790439f0951440ba35ecc3a3f69dcd977fc554"
+      "bytes": 106192,
+      "sha256": "d1de6a287ddda11cbdce91ca08ec8f38b776055370dc9a9c0533c3297e97bdf3"
     },
     {
       "path": "project/src/fefw_setup.manifest",
@@ -1359,8 +1359,8 @@
     },
     {
       "path": "project/tools/Update-Release.ps1",
-      "bytes": 3251,
-      "sha256": "0f0853bb7bcf426c224e14a3c0b3f1684bc3fa68c29d8295cb060686eee92190"
+      "bytes": 3465,
+      "sha256": "53eafc736e1bff93cea28448c719c9a7f7b73a6430e074ebd8e1ad970b9353e7"
     },
     {
       "path": "project/tools/Write-AppIcon.ps1",

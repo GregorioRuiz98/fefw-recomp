@@ -11,6 +11,8 @@ function Status([string]$State, [string]$Message, [string]$Tag = '') {
     [IO.File]::WriteAllText(($path + '.tmp'), $body, [Text.UTF8Encoding]::new($false))
     if (Test-Path -LiteralPath $path) { [IO.File]::Replace(($path + '.tmp'), $path, [NullString]::Value) } else { [IO.File]::Move(($path + '.tmp'), $path) }
 }
+# RecompLauncher installs every release itself; replacing files under it would break its version tracking.
+if ($env:RECOMPLAUNCHER -eq '1') { Status 'current' 'RecompLauncher keeps this game up to date.'; exit 0 }
 try {
     Status 'checking' 'Checking the project releases on GitHub...'
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

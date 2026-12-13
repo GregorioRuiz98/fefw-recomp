@@ -92,9 +92,12 @@ void add(HWND h, const std::wstring& v) {
     auto& labels=combo_labels[h]; if(SendMessageW(h,CB_GETCOUNT,0,0)==0) labels.clear();
     labels.push_back(v); const auto translated=ui::translate(v); SendMessageW(h, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(translated.c_str()));
 }
+// RecompLauncher sets RECOMPLAUNCHER=1 and installs every release itself: no update check or install then.
+bool launcher_managed() { wchar_t value[4]{}; return GetEnvironmentVariableW(L"RECOMPLAUNCHER", value, 4) == 1 && value[0] == L'1'; }
 void enabled(bool on) {
     for (int id : {Folder, Browse, Versions, Resolution, Mode, Lang, Skip, Save, SavePlay, Vsync, Fps60, Upscaler, GameOutput, RenderRatio, AutoCheck, CheckUpdates,
         Deadzone,RightDeadzone,Volume,Mute,UiLanguage,Export,Import,Diagnostics,SavePad,LoadPad,Preset,ApplyPreset,ResetSection,ImportSave}) EnableWindow(item(id), on);
+    if (launcher_managed()) { EnableWindow(item(AutoCheck), FALSE); EnableWindow(item(CheckUpdates), FALSE); }
     if (on) EnableWindow(item(Resolution), selection(Mode) == 0);
     EnableWindow(item(Save), on && !versions.empty() && !langs.empty());
     EnableWindow(item(SavePlay), on && !versions.empty() && !langs.empty());
@@ -418,6 +421,11 @@ void apply(bool play) {
     if (s::validate_ready(game_dir, pending, false).ok) finish_save(); else prepare();
 }
 void refresh_update() {
+    if (launcher_managed()) {
+        SetWindowTextW(item(UpdateText), L"RecompLauncher keeps this game up to date.");
+        for (int id : {AutoCheck, CheckUpdates, InstallUpdate}) EnableWindow(item(id), FALSE);
+        return;
+    }
     const s::Ini status_file(game_dir / L"update.status");
     const auto message = status_file.get("update", "message", "No update check has completed yet.");
     SetWindowTextW(item(UpdateText), s::wide(message).c_str());
@@ -432,7 +440,7 @@ void refresh_update() {
     }
 }
 void update_tools(bool install) {
-    if (preparation || (update_process && WaitForSingleObject(update_process, 0) != WAIT_OBJECT_0)) return;
+    if (launcher_managed() || preparation || (update_process && WaitForSingleObject(update_process, 0) != WAIT_OBJECT_0)) return;
     if (install && dirty && MessageBoxW(window,L"Install the update and discard unsaved settings?",L"Unsaved settings",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return;
     if (install && s::game_running(game_dir)) throw std::runtime_error("Close the game before installing updates.");
     fs::path script = game_dir / L"project/tools/Update-Release.ps1";
@@ -1128,6 +1136,133 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } catch (const std::exception& e) { enabled(true); state(L"Settings need attention"); status(s::wide(e.what())); error(e.what()); }
     return DefWindowProcW(h, msg, w, l);
 }
+
+// fefw_setup --prepare: the window's import and preparation without a window, for launchers.
+// It runs the same scripts and prints "progress <0-1> <text>" lines. Nothing else uses it.
+void progress_line(double fraction, const std::string& text) {
+    std::printf("progress %.2f %s\n", fraction, text.c_str()); std::fflush(stdout);
+}
+std::string first_line(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary); std::string line; std::getline(in, line);
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    return line;
+}
+int run_script(const fs::path& script, const std::wstring& extra, double from, double to) {
+    if (!fs::is_regular_file(script)) throw std::runtime_error("Local preparation tools are missing. Keep the tools folder next to the setup tool.");
+    wchar_t system[MAX_PATH]{}; GetSystemDirectoryW(system, MAX_PATH);
+    const fs::path ps = fs::path(system) / L"WindowsPowerShell/v1.0/powershell.exe";
+    std::wstring args = s::quote_arg(ps.wstring()) + L" -NoProfile -ExecutionPolicy Bypass -File " + s::quote_arg(script.wstring()) +
+        L" -GameDirectory " + s::quote_arg(game_dir.wstring()) + extra;
+    STARTUPINFOW si{sizeof si}; si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
+    // The scripts' own output goes to the caller's log next to the progress lines.
+    const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE), err = GetStdHandle(STD_ERROR_HANDLE);
+    const bool redirect = out && out != INVALID_HANDLE_VALUE;
+    SECURITY_ATTRIBUTES inherit{sizeof inherit, nullptr, TRUE};
+    const HANDLE input = redirect ? CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr) : INVALID_HANDLE_VALUE;
+    if (redirect) {
+        SetHandleInformation(out, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        if (err && err != INVALID_HANDLE_VALUE) SetHandleInformation(err, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        si.dwFlags |= STARTF_USESTDHANDLES; si.hStdInput = input; si.hStdOutput = out; si.hStdError = err && err != INVALID_HANDLE_VALUE ? err : out;
+    }
+    const HANDLE scripts = CreateJobObjectW(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION ji{}; ji.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    PROCESS_INFORMATION pi{};
+    if (!scripts || !SetInformationJobObject(scripts, JobObjectExtendedLimitInformation, &ji, sizeof ji) ||
+        !CreateProcessW(ps.c_str(), args.data(), nullptr, nullptr, redirect, CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, game_dir.c_str(), &si, &pi)) {
+        if (scripts) CloseHandle(scripts); if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
+        throw std::runtime_error("Cannot start local preparation.");
+    }
+    if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
+    if (!AssignProcessToJobObject(scripts, pi.hProcess)) {
+        TerminateProcess(pi.hProcess, 3); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); CloseHandle(scripts);
+        throw std::runtime_error("Could not isolate the preparation process.");
+    }
+    ResumeThread(pi.hThread); CloseHandle(pi.hThread);
+    std::string shown; ULONGLONG last = GetTickCount64();
+    for (;;) {
+        const bool done = WaitForSingleObject(pi.hProcess, 1000) == WAIT_OBJECT_0;
+        const auto line = first_line(game_dir / L"preparation.status");
+        int stage = 0; try { stage = std::stoi(s::Ini(game_dir / L"preparation.progress").get("preparation", "stage", "0")); } catch (...) {}
+        stage = std::clamp(stage, 0, 9);
+        // Long stages print nothing for a while: repeat the line every few minutes so the caller knows it still runs.
+        if (!line.empty() && (line != shown || GetTickCount64() - last > 300000)) {
+            progress_line(from + (to - from) * stage / 9.0, line); shown = line; last = GetTickCount64();
+        }
+        if (done) break;
+    }
+    DWORD code = 1; GetExitCodeProcess(pi.hProcess, &code); CloseHandle(pi.hProcess); CloseHandle(scripts);
+    return static_cast<int>(code);
+}
+int prepare_cli(fs::path source, const fs::path& update, const fs::path& prod_keys, const fs::path& title_keys) {
+    try {
+        // One setup per game folder. The mutex goes with the process, so a run that was stopped never blocks the next one.
+        const HANDLE lock = CreateMutexW(nullptr, FALSE, (s::game_mutex_name(game_dir) + L"_setup").c_str());
+        if (!lock || GetLastError() == ERROR_ALREADY_EXISTS) throw std::runtime_error("Setup is already open for this game. Close it, then try again.");
+        if (s::game_running(game_dir)) throw std::runtime_error("Close the game before preparing it.");
+        progress_line(0, "Checking the local copy");
+        const fs::path work = game_dir / L"work", imports = work / L"imports", pending_file = work / L"prepare.pending";
+        {   // A stopped run leaves its half-imported copy behind: remove that one folder before starting again.
+            const auto stale = s::Ini(pending_file).get("import", "output");
+            std::error_code ec;
+            if (!stale.empty() && fs::path(s::wide(stale)).lexically_normal().parent_path() == imports.lexically_normal()) fs::remove_all(s::wide(stale), ec);
+            fs::remove(pending_file, ec);
+        }
+        auto current = s::load(game_dir);
+        if (s::validate_ready(game_dir, current).ok) { progress_line(1, "Already built"); return 0; }
+        for (const auto* name : {L"preparation.status", L"preparation.progress"}) { std::error_code ec; fs::remove(game_dir / name, ec); }
+        // The .NET, NuGet and pip caches stay in the work folder.
+        SetEnvironmentVariableW(L"DOTNET_CLI_HOME", (work / L"dotnet-home").c_str());
+        SetEnvironmentVariableW(L"NUGET_PACKAGES", (work / L"nuget").c_str());
+        SetEnvironmentVariableW(L"PIP_CACHE_DIR", (work / L"downloads/pip").c_str());
+        SetEnvironmentVariableW(L"DOTNET_CLI_TELEMETRY_OPTOUT", L"1");
+        SetEnvironmentVariableW(L"DOTNET_NOLOGO", L"1");
+        // Only one build is supported, so a copy imported at an earlier setup is the same game: build again from it.
+        if (!source.empty() && fs::is_regular_file(source) && !current.source.empty() && s::validate_source(current.source, false).ok) source = current.source;
+        if (!source.empty() && fs::is_regular_file(source)) {
+            std::vector<fs::path> files{source};
+            if (!update.empty()) files.push_back(update);
+            bool encrypted = false;
+            for (const auto& file : files) for (const auto* ext : {L".nsp", L".xci", L".nsz", L".xcz"}) if (!_wcsicmp(file.extension().c_str(), ext)) encrypted = true;
+            if (encrypted && !fs::is_regular_file(prod_keys)) throw std::runtime_error("NSP, XCI, NSZ and XCZ files need your own prod.keys (--prod-keys=<path>). A .nup needs no keys.");
+            GUID guid{}; if (FAILED(CoCreateGuid(&guid))) throw std::runtime_error("Cannot allocate an import folder.");
+            wchar_t id[40]{}; StringFromGUID2(guid, id, 40);
+            const auto output = imports / id;
+            fs::create_directories(work);
+            s::Ini pending(pending_file); pending.set("import", "output", s::path_text(output)); pending.save(pending_file);
+            std::string request = "{\"inputs\":[";
+            for (size_t i = 0; i < files.size(); ++i) { if (i) request += ','; request += json_text(files[i].wstring()); }
+            request += "],\"output\":" + json_text(output.wstring()) + ",\"result\":" + json_text((work / L"import.result.ini").wstring()) +
+                ",\"prodKeys\":" + json_text(prod_keys.wstring()) + ",\"titleKeys\":" + json_text(title_keys.wstring()) + ",\"language\":\"en\"}";
+            { std::ofstream file(work / L"import.request.json", std::ios::binary | std::ios::trunc); file << request; if (!file) throw std::runtime_error("Cannot write the import request."); }
+            std::error_code ec; fs::remove(work / L"import.result.ini", ec);
+            progress_line(0.01, "Importing your game files");
+            if (run_script(game_dir / L"tools/Import-Game.ps1", L" -Request " + s::quote_arg((work / L"import.request.json").wstring()), 0.01, 0.1))
+                throw std::runtime_error("File import failed: " + first_line(game_dir / L"preparation.status"));
+            source = s::wide(s::Ini(work / L"import.result.ini").get("import", "source"));
+            if (source.empty()) throw std::runtime_error("The import did not produce a complete game folder.");
+            fs::remove(pending_file, ec);
+        } else if (source.empty()) {
+            source = current.source;   // Built again after an update: from the copy imported at the last setup.
+        }
+        if (source.empty()) throw std::runtime_error("Choose your copy of the game (--source=<file>).");
+        if (const auto v = s::validate_source(source, true); !v.ok) {
+            // A base game without update 131072 fails on its version: the update is the file to choose.
+            const bool version = v.error.find("unsupported version") != std::string::npos;
+            std::printf("wrong-input %s %s\n", version ? "update" : "game", v.error.c_str());
+            std::fflush(stdout); return 1;
+        }
+        current.source = source; current.romfs = source / L"romfs";
+        const auto available = s::available_languages(source);
+        if (std::none_of(available.begin(), available.end(), [&](const auto& l) { return current.language == l.value; })) current.language = available.front().value;
+        if (run_script(game_dir / L"tools/Prepare-Game.ps1", L" -Source " + s::quote_arg(source.wstring()), 0.1, 0.98))
+            throw std::runtime_error("Preparation failed: " + first_line(game_dir / L"preparation.status"));
+        current.completed = true; s::save(game_dir, current);
+        progress_line(1, "Ready to play");
+        return 0;
+    } catch (const std::exception& e) {
+        std::printf("%s\n", e.what()); std::fflush(stdout); return 1;
+    }
+}
 }
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
@@ -1137,14 +1272,24 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         int argc = 0; LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         game_dir = s::executable_dir(); fs::path source;
         bool validate = false, apply_cli = false, status_cli = false, probe=false, controller_test=false;
-        fs::path import_save_cli;
+        fs::path import_save_cli, update_cli, prod_keys_cli, title_keys_cli; bool prepare_mode = false;
         int width = 0, height = 0; std::string language, upscaler; int skip = -1, vsync = -1, fps60 = -1, fps = -1;
         std::string window_mode, output; double ratio = -1;
         std::string interface_language;std::optional<double> volume,left_deadzone,right_deadzone;int mute=-1;
         for (int i = 1; i < argc; ++i) {
-            const std::wstring arg(argv[i]);
-            auto next = [&]() -> std::wstring { if (i + 1 >= argc) throw std::runtime_error("Missing argument"); return argv[++i]; };
+            std::wstring arg(argv[i]);
+            // --name=value is the same as --name value, so a launcher can pass a path and its flag as one argument.
+            std::optional<std::wstring> inline_value;
+            if (const auto eq = arg.find(L'='); arg.rfind(L"--", 0) == 0 && eq != std::wstring::npos) { inline_value = arg.substr(eq + 1); arg.resize(eq); }
+            auto next = [&]() -> std::wstring {
+                if (inline_value) { auto value = *inline_value; inline_value.reset(); return value; }
+                if (i + 1 >= argc) throw std::runtime_error("Missing argument"); return argv[++i];
+            };
             if (arg == L"--game") game_dir = fs::absolute(next());
+            else if (arg == L"--prepare") prepare_mode = true;
+            else if (arg == L"--update") update_cli = fs::absolute(next());
+            else if (arg == L"--prod-keys") prod_keys_cli = fs::absolute(next());
+            else if (arg == L"--title-keys") title_keys_cli = fs::absolute(next());
             else if (arg == L"--source") source = fs::absolute(next());
             else if (arg == L"--launch") start_game = true;
             else if (arg == L"--import-save") import_save_cli = fs::absolute(next());
@@ -1171,8 +1316,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             else if (arg == L"--probe-controllers") probe=true;
             else if (arg == L"--test-controllers") controller_test=true;
             else throw std::runtime_error("Unknown argument: " + s::utf8(arg));
+            if (inline_value) throw std::runtime_error("Unexpected value for " + s::utf8(arg));
         }
         LocalFree(argv);
+        if (prepare_mode) return prepare_cli(source, update_cli, prod_keys_cli, title_keys_cli);
         if(probe||controller_test) {
             s::Controllers device; auto found=device.scan();
             for(const auto& pad:found) {device.select(pad.id); std::printf("controller=%s guid=%s connected=%d\n%s\n",pad.name.c_str(),pad.guid.c_str(),device.connected(),device.sample().c_str());}
@@ -1243,7 +1390,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         if (!h) throw std::runtime_error("Cannot open the setup tool");
         if (test_ui) {
             result = check_ui() ? 0 : 2; SendMessageW(h, WM_COMMAND, IDCANCEL, 0);
-        } else { ShowWindow(h, show); refresh_update(); if (settings.check_updates) update_tools(false); }
+        } else { ShowWindow(h, show); refresh_update(); if (settings.check_updates && !launcher_managed()) update_tools(false); }
         MSG msg{}; while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
             if (msg.message == WM_KEYDOWN && msg.wParam == VK_TAB && GetKeyState(VK_CONTROL) < 0) {
                 int index=0; while(nav_order[index]!=active_page) ++index;
@@ -1257,7 +1404,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         std::fprintf(stderr, "%s\n", e.what());
         // CLI validation/preparation is unattended and communicates through its exit status.
         const std::wstring cmd(GetCommandLineW());
-        const bool cli = cmd.find(L"--import-save") != std::wstring::npos || cmd.find(L"--validate") != std::wstring::npos || cmd.find(L"--apply") != std::wstring::npos || cmd.find(L"--status") != std::wstring::npos || cmd.find(L"--test-ui") != std::wstring::npos || cmd.find(L"--probe-controllers")!=std::wstring::npos || cmd.find(L"--test-controllers")!=std::wstring::npos;
+        const bool cli = cmd.find(L"--prepare") != std::wstring::npos || cmd.find(L"--import-save") != std::wstring::npos || cmd.find(L"--validate") != std::wstring::npos || cmd.find(L"--apply") != std::wstring::npos || cmd.find(L"--status") != std::wstring::npos || cmd.find(L"--test-ui") != std::wstring::npos || cmd.find(L"--probe-controllers")!=std::wstring::npos || cmd.find(L"--test-controllers")!=std::wstring::npos;
         if (!cli) MessageBoxW(nullptr, s::wide(e.what()).c_str(), L"Fire Emblem Recomp", MB_OK | MB_ICONERROR);
         return 2;
     }
